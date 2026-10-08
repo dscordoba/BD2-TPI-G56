@@ -38,3 +38,29 @@ CREATE TABLE dbo.SOCIOS (
     CONSTRAINT FK_SOCIOS_PERFILES   FOREIGN KEY (id_perfil)         REFERENCES dbo.PERFILES(id_perfil)
 );
 GO
+
+-- TABLA PROFESORES (Personas que dictan las clases)
+CREATE TABLE dbo.PROFESORES (
+    id_profesor     INT IDENTITY(1,1)   NOT NULL,
+    dni             VARCHAR(15)         NOT NULL,
+    nombre          VARCHAR(50)         NOT NULL,
+    apellido        VARCHAR(50)         NOT NULL,
+    especialidad    VARCHAR(100)        NULL,
+
+    CONSTRAINT PK_PROFESORES            PRIMARY KEY (id_profesor),
+    CONSTRAINT UQ_PROFESORES_DNI        UNIQUE (dni)
+);
+GO
+
+-- TABLA ACTIVIDADES (Catálogo de actividades y su cupo máximo)
+CREATE TABLE dbo.ACTIVIDADES (
+    id_actividad        INT IDENTITY(1,1)   NOT NULL,
+    nombre_actividad    VARCHAR(50)         NOT NULL,
+    descripcion         VARCHAR(MAX)        NULL,
+    cupo_maximo         INT                 NOT NULL,
+
+    CONSTRAINT PK_ACTIVIDADES               PRIMARY KEY (id_actividad),
+    CONSTRAINT UQ_ACTIVIDADES_NOMBRE        UNIQUE (nombre_actividad),
+    CONSTRAINT CK_ACTIVIDADES_CUPO          CHECK (cupo_maximo > 0)
+);
+GO
