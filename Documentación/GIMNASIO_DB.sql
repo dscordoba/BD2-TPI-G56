@@ -64,3 +64,18 @@ CREATE TABLE dbo.ACTIVIDADES (
     CONSTRAINT CK_ACTIVIDADES_CUPO          CHECK (cupo_maximo > 0)
 );
 GO
+CREATE TABLE dbo.PERSONAL (
+    id_personal INT IDENTITY(1,1)   NOT NULL,
+    dni         VARCHAR(15)         NOT NULL,
+    nombre      VARCHAR(50)         NOT NULL,
+    apellido    VARCHAR(50)         NOT NULL,
+    email       VARCHAR(100)        NOT NULL,
+    id_perfil   INT                 NOT NULL,
+    activo      BIT                 NOT NULL        DEFAULT 1,
+
+    CONSTRAINT PK_PERSONAL              PRIMARY KEY (id_personal),
+    CONSTRAINT UQ_PERSONAL_DNI          UNIQUE (dni),
+    CONSTRAINT UQ_PERSONAL_EMAIL        UNIQUE (email),
+    CONSTRAINT FK_PERSONAL_PERFILES     FOREIGN KEY (id_perfil)    REFERENCES dbo.PERFILES(id_perfil)
+);
+GO
