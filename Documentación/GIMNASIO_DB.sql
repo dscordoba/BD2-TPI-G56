@@ -79,3 +79,36 @@ CREATE TABLE dbo.PERSONAL (
     CONSTRAINT FK_PERSONAL_PERFILES     FOREIGN KEY (id_perfil)    REFERENCES dbo.PERFILES(id_perfil)
 );
 GO
+-- TABLA TIPOS_MEMBRESIAS (tipos de pase: Pase Libre, Pase 3x, etc.)
+CREATE TABLE dbo.TIPOS_MEMBRESIAS (
+    id_tipo_membresia   INT IDENTITY(1,1)   NOT NULL,
+    nombre_tipo         VARCHAR(50)         NOT NULL,
+    descripcion         VARCHAR(255)        NULL,
+    clases_por_semana   INT                 NULL,           
+    precio_lista        DECIMAL(10,2)       NOT NULL,
+    activo              BIT                 NOT NULL        DEFAULT 1,
+
+    CONSTRAINT PK_TIPOS_MEMBRESIAS          PRIMARY KEY (id_tipo_membresia),
+    CONSTRAINT UQ_TIPOS_MEMBRESIAS_NOMBRE   UNIQUE (nombre_tipo),
+    CONSTRAINT CK_TIPOS_MEMBRESIAS_CLASES   CHECK (clases_por_semana IS NULL OR clases_por_semana > 0),
+    CONSTRAINT CK_TIPOS_MEMBRESIAS_PRECIO   CHECK (precio_lista >= 0)
+);
+GO
+
+-- TABLA MEMBRESIAS (ADQUIRIDAS POR UN SOCIO)
+CREATE TABLE dbo.MEMBRESIAS (
+    id_membresia        INT IDENTITY(1,1)   NOT NULL,
+    id_socio            INT                 NOT NULL,
+    id_tipo_membresia   INT                 NOT NULL,
+    fecha_inicio        DATE                NOT NULL,
+    fecha_fin           DATE                NOT NULL,
+    cuota_al_dia        BIT                 NOT NULL        DEFAULT 1,
+    precio_pagado       DECIMAL(10,2)       NOT NULL,
+
+    CONSTRAINT PK_MEMBRESIAS                PRIMARY KEY (id_membresia),
+    CONSTRAINT FK_MEMBRESIAS_SOCIOS         FOREIGN KEY (id_socio)          REFERENCES dbo.SOCIOS(id_socio),
+    CONSTRAINT FK_MEMBRESIAS_TIPOS          FOREIGN KEY (id_tipo_membresia) REFERENCES dbo.TIPOS_MEMBRESIAS(id_tipo_membresia),
+    CONSTRAINT CK_MEMBRESIAS_FECHAS         CHECK (fecha_fin >= fecha_inicio),
+    CONSTRAINT CK_MEMBRESIAS_PRECIO         CHECK (precio_pagado >= 0)
+);
+GO
