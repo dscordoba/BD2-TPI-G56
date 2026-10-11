@@ -112,3 +112,37 @@ CREATE TABLE dbo.MEMBRESIAS (
     CONSTRAINT CK_MEMBRESIAS_PRECIO         CHECK (precio_pagado >= 0)
 );
 GO
+
+-- TABLA CLASES PROGRAMADAS
+CREATE TABLE dbo.CLASES_PROGRAMADAS (
+    id_clase_prog       INT IDENTITY(1,1)   NOT NULL,
+    id_actividad        INT                 NOT NULL,
+    id_profesor         INT                 NOT NULL,
+    fecha_hora          DATE           NOT NULL,
+
+    CONSTRAINT PK_CLASES_PROGRAMADAS            PRIMARY KEY (id_clase_prog),
+    CONSTRAINT FK_ACTIVIDADES         FOREIGN KEY (id_actividad)          REFERENCES dbo.ACTIVIDADES(id_actividad),
+    CONSTRAINT FK_PROFESORES         FOREIGN KEY (id_profesor)          REFERENCES dbo.PROFESORES(id_profesor),
+    CONSTRAINT CK_CLASES_FECHA_FUTURA           CHECK (fecha_clase >= GETDATE()),
+);
+
+    
+GO
+
+-- TABLA RESERVAS
+CREATE TABLE dbo.RESERVAS (
+    id_reserva          INT IDENTITY(1,1)   NOT NULL,
+    id_socio            INT                 NOT NULL,
+    id_clase_prog       INT                 NOT NULL,
+    fecha_solicitud     DATE            NOT NULL,
+    estado_reserva      VARCHAR(20)         NOT NULL        DEFAULT 'Confirmada',
+
+    CONSTRAINT PK_RESERVAS                      PRIMARY KEY (id_reserva),
+    CONSTRAINT FK_CLASES_PROGRAMADAS         FOREIGN KEY (id_clase_prog)          REFERENCES dbo.CLASES_PROGRAMADAS(id_clase_prog),
+    CONSTRAINT FK_SOCIOS         FOREIGN KEY (id_socio)          REFERENCES dbo.SOCIOS(id_socio),,
+    CONSTRAINT CK_RESERVAS_ESTADO               CHECK (estado_reserva IN ('Confirmada', 'Cancelada', 'Asistió', 'Ausente')),
+
+);
+
+        
+GO
