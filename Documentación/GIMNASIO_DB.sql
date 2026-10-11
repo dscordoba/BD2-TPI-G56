@@ -139,7 +139,7 @@ CREATE TABLE dbo.RESERVAS (
 
     CONSTRAINT PK_RESERVAS                      PRIMARY KEY (id_reserva),
     CONSTRAINT FK_CLASES_PROGRAMADAS         FOREIGN KEY (id_clase_prog)          REFERENCES dbo.CLASES_PROGRAMADAS(id_clase_prog),
-    CONSTRAINT FK_SOCIOS         FOREIGN KEY (id_socio)          REFERENCES dbo.SOCIOS(id_socio),,
+    CONSTRAINT FK_SOCIOS         FOREIGN KEY (id_socio)          REFERENCES dbo.SOCIOS(id_socio),
     CONSTRAINT CK_RESERVAS_ESTADO               CHECK (estado_reserva IN ('Confirmada', 'Cancelada', 'Asistió', 'Ausente')),
 
 );
