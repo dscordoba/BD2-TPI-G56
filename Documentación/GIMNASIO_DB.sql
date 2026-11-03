@@ -1,4 +1,4 @@
-CREATE DATABASE GIMNASIO_DB;
+CREATE  DATABASE GIMNASIO_DB;
 GO
 
 USE GIMNASIO_DB;
@@ -19,6 +19,30 @@ CREATE TABLE dbo.PERFILES (
     
     CONSTRAINT PK_PERFILES              PRIMARY KEY (id_perfil)
 );
+GO
+-- TABLA USUARIOS 
+CREATE TABLE dbo.USUARIOS (
+    id_usuario          INT IDENTITY(1,1)   NOT NULL,
+    id_perfil           INT                 NOT NULL,
+    dni                 VARCHAR(15)         NOT NULL,
+    nombre              VARCHAR(50)         NOT NULL,
+    apellido            VARCHAR(50)         NOT NULL,
+    email               VARCHAR(100)        NOT NULL,
+    telefono            VARCHAR(20)         NULL,
+    nombre_usuario      VARCHAR(20)         NOT NULL,       -- usuario de login
+    password_usuario    VARCHAR(255)        NOT NULL,       -- se guarda el hash, nunca la clave
+    fecha_alta          DATETIME2           NOT NULL        DEFAULT GETDATE(),
+    fecha_update        DATETIME2           NULL,
+    fecha_baja          DATETIME2           NULL,
+    activo              BIT                 NOT NULL        DEFAULT 1, -- 1 = Activo, 0 = Inactivo
+
+    CONSTRAINT PK_USUARIOS              PRIMARY KEY (id_usuario),
+    CONSTRAINT UQ_USUARIOS_DNI          UNIQUE (dni),
+    CONSTRAINT UQ_USUARIOS_EMAIL        UNIQUE (email),
+    CONSTRAINT UQ_USUARIOS_NOMBRE       UNIQUE (nombre_usuario),
+    CONSTRAINT FK_USUARIOS_PERFILES     FOREIGN KEY (id_perfil)     REFERENCES dbo.PERFILES(id_perfil)
+);
+
 GO
 
 -- TABLA SOCIOS (Datos principales del socio que se registra)
@@ -44,10 +68,13 @@ CREATE TABLE dbo.PROFESORES (
     id_profesor     INT IDENTITY(1,1)   NOT NULL,
     id_usuario      INT                 NOT NULL,
     especialidad    VARCHAR(100)        NULL,
+    sueldo          DECIMAL(10,2)       NOT NULL,       -- sueldo mensual
+    fecha_ingreso   DATE                NOT NULL,
 
     CONSTRAINT PK_PROFESORES            PRIMARY KEY (id_profesor),
     CONSTRAINT UQ_PROFESORES_USUARIO    UNIQUE (id_usuario),        -- una cuenta por persona
-    CONSTRAINT FK_PROFESORES_USUARIOS   FOREIGN KEY (id_usuario)    REFERENCES dbo.USUARIOS(id_usuario)
+    CONSTRAINT FK_PROFESORES_USUARIOS   FOREIGN KEY (id_usuario)    REFERENCES dbo.USUARIOS(id_usuario),
+    CONSTRAINT CK_PROFESORES_SUELDO     CHECK (sueldo >= 0)
 );
 GO
 
@@ -65,21 +92,18 @@ CREATE TABLE dbo.ACTIVIDADES (
     CONSTRAINT CK_ACTIVIDADES_CUPO          CHECK (cupo_maximo > 0),
     CONSTRAINT CK_ACTIVIDADES_DURACION      CHECK (duracion_minutos > 0)
 );
-GO
+
 GO
 CREATE TABLE dbo.PERSONAL (
-    id_personal INT IDENTITY(1,1)   NOT NULL,
-    dni         VARCHAR(15)         NOT NULL,
-    nombre      VARCHAR(50)         NOT NULL,
-    apellido    VARCHAR(50)         NOT NULL,
-    email       VARCHAR(100)        NOT NULL,
-    id_perfil   INT                 NOT NULL,
-    activo      BIT                 NOT NULL        DEFAULT 1,
+    id_personal     INT IDENTITY(1,1)   NOT NULL,
+    id_usuario      INT                 NOT NULL,
+    sueldo          DECIMAL(10,2)       NOT NULL,       -- sueldo mensual
+    fecha_ingreso   DATE                NOT NULL,
 
     CONSTRAINT PK_PERSONAL              PRIMARY KEY (id_personal),
-    CONSTRAINT UQ_PERSONAL_DNI          UNIQUE (dni),
-    CONSTRAINT UQ_PERSONAL_EMAIL        UNIQUE (email),
-    CONSTRAINT FK_PERSONAL_PERFILES     FOREIGN KEY (id_perfil)    REFERENCES dbo.PERFILES(id_perfil)
+    CONSTRAINT UQ_PERSONAL_USUARIO      UNIQUE (id_usuario),        -- una cuenta por persona
+    CONSTRAINT FK_PERSONAL_USUARIOS     FOREIGN KEY (id_usuario)    REFERENCES dbo.USUARIOS(id_usuario),
+    CONSTRAINT CK_PERSONAL_SUELDO       CHECK (sueldo >= 0)
 );
 GO
 -- TABLA TIPOS_MEMBRESIAS (tipos de pase: Pase Libre, Pase 3x, etc.)
@@ -125,8 +149,8 @@ CREATE TABLE dbo.CLASES_PROGRAMADAS (
 
     CONSTRAINT PK_CLASES_PROGRAMADAS            PRIMARY KEY (id_clase_prog),
     CONSTRAINT FK_ACTIVIDADES         FOREIGN KEY (id_actividad)          REFERENCES dbo.ACTIVIDADES(id_actividad),
-    CONSTRAINT FK_PROFESORES         FOREIGN KEY (id_profesor)          REFERENCES dbo.PROFESORES(id_profesor),
-    CONSTRAINT CK_CLASES_FECHA_FUTURA           CHECK (fecha_clase >= GETDATE()),
+    CONSTRAINT FK_PROFESORES         FOREIGN KEY (id_profesor)          REFERENCES dbo.PROFESORES(id_profesor)
+
 );
 
     
@@ -143,32 +167,8 @@ CREATE TABLE dbo.RESERVAS (
     CONSTRAINT PK_RESERVAS                      PRIMARY KEY (id_reserva),
     CONSTRAINT FK_CLASES_PROGRAMADAS         FOREIGN KEY (id_clase_prog)          REFERENCES dbo.CLASES_PROGRAMADAS(id_clase_prog),
     CONSTRAINT FK_SOCIOS         FOREIGN KEY (id_socio)          REFERENCES dbo.SOCIOS(id_socio),
-    CONSTRAINT CK_RESERVAS_ESTADO               CHECK (estado_reserva IN ('Confirmada', 'Cancelada', 'Asistió', 'Ausente')),
+    CONSTRAINT CK_RESERVAS_ESTADO               CHECK (estado_reserva IN ('Confirmada', 'Cancelada', 'Asistió', 'Ausente'))
 
 );
 
         
-GO
--- TABLA USUARIOS 
-CREATE TABLE dbo.USUARIOS (
-    id_usuario          INT IDENTITY(1,1)   NOT NULL,
-    id_perfil           INT                 NOT NULL,
-    dni                 VARCHAR(15)         NOT NULL,
-    nombre              VARCHAR(50)         NOT NULL,
-    apellido            VARCHAR(50)         NOT NULL,
-    email               VARCHAR(100)        NOT NULL,
-    telefono            VARCHAR(20)         NULL,
-    nombre_usuario      VARCHAR(20)         NOT NULL,       -- usuario de login
-    password_usuario    VARCHAR(255)        NOT NULL,       -- se guarda el hash, nunca la clave
-    fecha_alta          DATETIME2           NOT NULL        DEFAULT GETDATE(),
-    fecha_update        DATETIME2           NULL,
-    fecha_baja          DATETIME2           NULL,
-    activo              BIT                 NOT NULL        DEFAULT 1, -- 1 = Activo, 0 = Inactivo
-
-    CONSTRAINT PK_USUARIOS              PRIMARY KEY (id_usuario),
-    CONSTRAINT UQ_USUARIOS_DNI          UNIQUE (dni),
-    CONSTRAINT UQ_USUARIOS_EMAIL        UNIQUE (email),
-    CONSTRAINT UQ_USUARIOS_NOMBRE       UNIQUE (nombre_usuario),
-    CONSTRAINT FK_USUARIOS_PERFILES     FOREIGN KEY (id_perfil)     REFERENCES dbo.PERFILES(id_perfil)
-);
-GO
