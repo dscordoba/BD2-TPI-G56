@@ -42,27 +42,30 @@ GO
 -- TABLA PROFESORES (Personas que dictan las clases)
 CREATE TABLE dbo.PROFESORES (
     id_profesor     INT IDENTITY(1,1)   NOT NULL,
-    dni             VARCHAR(15)         NOT NULL,
-    nombre          VARCHAR(50)         NOT NULL,
-    apellido        VARCHAR(50)         NOT NULL,
+    id_usuario      INT                 NOT NULL,
     especialidad    VARCHAR(100)        NULL,
 
     CONSTRAINT PK_PROFESORES            PRIMARY KEY (id_profesor),
-    CONSTRAINT UQ_PROFESORES_DNI        UNIQUE (dni)
+    CONSTRAINT UQ_PROFESORES_USUARIO    UNIQUE (id_usuario),        -- una cuenta por persona
+    CONSTRAINT FK_PROFESORES_USUARIOS   FOREIGN KEY (id_usuario)    REFERENCES dbo.USUARIOS(id_usuario)
 );
 GO
 
--- TABLA ACTIVIDADES (Catálogo de actividades y su cupo máximo)
+-- TABLA ACTIVIDADES (Catálogo de actividades, su cupo máximo y su duración)
 CREATE TABLE dbo.ACTIVIDADES (
     id_actividad        INT IDENTITY(1,1)   NOT NULL,
     nombre_actividad    VARCHAR(50)         NOT NULL,
-    descripcion         VARCHAR(MAX)        NULL,
+    descripcion         VARCHAR(255)        NULL,
     cupo_maximo         INT                 NOT NULL,
+    duracion_minutos    INT                 NOT NULL,
+    activo              BIT                 NOT NULL        DEFAULT 1, -- 1 = Activo, 0 = Inactivo
 
     CONSTRAINT PK_ACTIVIDADES               PRIMARY KEY (id_actividad),
     CONSTRAINT UQ_ACTIVIDADES_NOMBRE        UNIQUE (nombre_actividad),
-    CONSTRAINT CK_ACTIVIDADES_CUPO          CHECK (cupo_maximo > 0)
+    CONSTRAINT CK_ACTIVIDADES_CUPO          CHECK (cupo_maximo > 0),
+    CONSTRAINT CK_ACTIVIDADES_DURACION      CHECK (duracion_minutos > 0)
 );
+GO
 GO
 CREATE TABLE dbo.PERSONAL (
     id_personal INT IDENTITY(1,1)   NOT NULL,
@@ -145,4 +148,27 @@ CREATE TABLE dbo.RESERVAS (
 );
 
         
+GO
+-- TABLA USUARIOS 
+CREATE TABLE dbo.USUARIOS (
+    id_usuario          INT IDENTITY(1,1)   NOT NULL,
+    id_perfil           INT                 NOT NULL,
+    dni                 VARCHAR(15)         NOT NULL,
+    nombre              VARCHAR(50)         NOT NULL,
+    apellido            VARCHAR(50)         NOT NULL,
+    email               VARCHAR(100)        NOT NULL,
+    telefono            VARCHAR(20)         NULL,
+    nombre_usuario      VARCHAR(20)         NOT NULL,       -- usuario de login
+    password_usuario    VARCHAR(255)        NOT NULL,       -- se guarda el hash, nunca la clave
+    fecha_alta          DATETIME2           NOT NULL        DEFAULT GETDATE(),
+    fecha_update        DATETIME2           NULL,
+    fecha_baja          DATETIME2           NULL,
+    activo              BIT                 NOT NULL        DEFAULT 1, -- 1 = Activo, 0 = Inactivo
+
+    CONSTRAINT PK_USUARIOS              PRIMARY KEY (id_usuario),
+    CONSTRAINT UQ_USUARIOS_DNI          UNIQUE (dni),
+    CONSTRAINT UQ_USUARIOS_EMAIL        UNIQUE (email),
+    CONSTRAINT UQ_USUARIOS_NOMBRE       UNIQUE (nombre_usuario),
+    CONSTRAINT FK_USUARIOS_PERFILES     FOREIGN KEY (id_perfil)     REFERENCES dbo.PERFILES(id_perfil)
+);
 GO
