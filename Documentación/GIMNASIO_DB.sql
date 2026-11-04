@@ -50,10 +50,10 @@ GO
 CREATE TABLE dbo.SOCIOS (
     id_socio                    INT IDENTITY(1,1)   NOT NULL,
     id_usuario                  INT                 NOT NULL,
-    certificado_medico_vigente  BIT                 NOT NULL,       DEFAULT 1, -- 1 = Vigente, 0 = Vencido
+    certificado_medico_vigente  BIT                 NOT NULL        DEFAULT 1, -- 1 = Vigente, 0 = Vencido
     
     CONSTRAINT PK_SOCIOS            PRIMARY KEY (id_socio),
-    CONSTRAINT UQ_SOCIOS_USUARIO    UNIQUE (id_usuario),       
+    CONSTRAINT UQ_SOCIOS_USUARIOS   UNIQUE (id_usuario),       
     CONSTRAINT FK_SOCIOS_USUARIOS   FOREIGN KEY (id_usuario)    REFERENCES dbo.USUARIOS(id_usuario)
 );
 GO
