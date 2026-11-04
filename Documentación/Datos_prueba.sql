@@ -3,11 +3,22 @@
    Sistema de gestión de un gimnasio
    Datos de prueba de GIMNASIO_DB (script compartido del equipo)
    Ejecutar DESPUÉS de GIMNASIO_DB.sql, sobre la base recién creada.
-
-
    ===================================================================== */
 
 USE GIMNASIO_DB;
+GO
+
+-- ---------------------------------------------------------------------
+-- PERFILES de los usuarios (Invitado está inactivo)
+-- ---------------------------------------------------------------------
+INSERT INTO dbo.PERFILES (nombre_perfil, descripcion, permisos, activo)
+VALUES 
+('Dueño', 'Propietario del gimnasio con acceso total a la configuración y finanzas', 'SUPERADMIN', 1),
+('Administrador', 'Gestión diaria del gimnasio, alta de profesores, planes y reportes', 'ADMIN', 1),
+('Socio', 'Cliente con membresía activa. Puede asistir a las instalaciones y reservar actividades', 'CLIENT', 1),
+('Profesor', 'Gestión de clases, marcado de asistencia de alumnos y horarios asignados', 'STAFF_TEACHER', 1),
+('Recepcionista', 'Control de acceso en puerta, venta de membresías y cobros diarios', 'STAFF_DESK', 1),
+('Invitado', 'Perfil de prueba para pases diarios o temporales - Actualmente deshabilitado', 'GUEST', 0);
 GO
 
 -- ---------------------------------------------------------------------
@@ -82,4 +93,21 @@ INSERT INTO dbo.ACTIVIDADES (nombre_actividad, descripcion, cupo_maximo, duracio
 ('Pilates',    'Pilates de suelo con foco en postura',    10, 55, 1),
 ('Crossfit',   NULL,                                       8, 60, 0),
 ('Stretching', 'Elongación y movilidad',                  25, 30, 1);
+GO
+
+-- ---------------------------------------------------------------------
+-- SOCIOS (40111005 (Vencido) - 40111007 (Vencido) - 40111009 (Vencido) - 40111010 (Baja / Vencido))
+-- ---------------------------------------------------------------------
+INSERT INTO dbo.SOCIOS (id_usuario, certificado_medico_vigente) VALUES
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111001'), 1), 
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111002'), 1), 
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111003'), 1), 
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111004'), 1), 
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111005'), 0),  
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111006'), 1), 
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111007'), 0),  
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111008'), 1), 
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111009'), 0), 
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111010'), 0),  
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111011'), 1); 
 GO
