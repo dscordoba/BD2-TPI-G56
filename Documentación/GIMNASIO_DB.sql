@@ -1,4 +1,4 @@
-CREATE  DATABASE GIMNASIO_DB;
+CREATE DATABASE GIMNASIO_DB;
 GO
 
 USE GIMNASIO_DB;
@@ -15,11 +15,13 @@ CREATE TABLE dbo.PERFILES (
     id_perfil       INT IDENTITY(1,1)   NOT NULL,
     nombre_perfil   VARCHAR(30)         NOT NULL,
     descripcion     VARCHAR(255)        NULL,
+    permisos        VARCHAR(255)        NOT NULL,
     activo          BIT                 NOT NULL        DEFAULT 1, -- 1 = Activo, 0 = Inactivo
     
     CONSTRAINT PK_PERFILES              PRIMARY KEY (id_perfil)
 );
 GO
+
 -- TABLA USUARIOS 
 CREATE TABLE dbo.USUARIOS (
     id_usuario          INT IDENTITY(1,1)   NOT NULL,
@@ -42,24 +44,17 @@ CREATE TABLE dbo.USUARIOS (
     CONSTRAINT UQ_USUARIOS_NOMBRE       UNIQUE (nombre_usuario),
     CONSTRAINT FK_USUARIOS_PERFILES     FOREIGN KEY (id_perfil)     REFERENCES dbo.PERFILES(id_perfil)
 );
-
 GO
 
--- TABLA SOCIOS (Datos principales del socio que se registra)
+-- TABLA SOCIOS (Socio que se registra)
 CREATE TABLE dbo.SOCIOS (
-    id_socio    INT IDENTITY(1,1)   NOT NULL,
-    dni         VARCHAR(15)         NOT NULL,
-    nombre      VARCHAR(50)         NOT NULL,
-    apellido    VARCHAR(50)         NOT NULL,
-    email       VARCHAR(100)        NOT NULL,
-    telefono    VARCHAR(20)         NULL,
-    id_perfil   INT                 NOT NULL,
-    activo      BIT                 NOT NULL        DEFAULT 1, 
+    id_socio                    INT IDENTITY(1,1)   NOT NULL,
+    id_usuario                  INT                 NOT NULL,
+    certificado_medico_vigente  BIT                 NOT NULL,       DEFAULT 1, -- 1 = Vigente, 0 = Vencido
     
     CONSTRAINT PK_SOCIOS            PRIMARY KEY (id_socio),
-    CONSTRAINT UQ_SOCIOS_DNI        UNIQUE (dni),
-    CONSTRAINT UQ_SOCIOS_EMAIL      UNIQUE (email),
-    CONSTRAINT FK_SOCIOS_PERFILES   FOREIGN KEY (id_perfil)         REFERENCES dbo.PERFILES(id_perfil)
+    CONSTRAINT UQ_SOCIOS_USUARIO    UNIQUE (id_usuario),       
+    CONSTRAINT FK_SOCIOS_USUARIOS   FOREIGN KEY (id_usuario)    REFERENCES dbo.USUARIOS(id_usuario)
 );
 GO
 
@@ -92,8 +87,9 @@ CREATE TABLE dbo.ACTIVIDADES (
     CONSTRAINT CK_ACTIVIDADES_CUPO          CHECK (cupo_maximo > 0),
     CONSTRAINT CK_ACTIVIDADES_DURACION      CHECK (duracion_minutos > 0)
 );
-
 GO
+
+-- TABLA PERSONAL (Empleados que no son profesores)
 CREATE TABLE dbo.PERSONAL (
     id_personal     INT IDENTITY(1,1)   NOT NULL,
     id_usuario      INT                 NOT NULL,
@@ -106,6 +102,7 @@ CREATE TABLE dbo.PERSONAL (
     CONSTRAINT CK_PERSONAL_SUELDO       CHECK (sueldo >= 0)
 );
 GO
+
 -- TABLA TIPOS_MEMBRESIAS (tipos de pase: Pase Libre, Pase 3x, etc.)
 CREATE TABLE dbo.TIPOS_MEMBRESIAS (
     id_tipo_membresia   INT IDENTITY(1,1)   NOT NULL,
@@ -150,10 +147,7 @@ CREATE TABLE dbo.CLASES_PROGRAMADAS (
     CONSTRAINT PK_CLASES_PROGRAMADAS            PRIMARY KEY (id_clase_prog),
     CONSTRAINT FK_ACTIVIDADES         FOREIGN KEY (id_actividad)          REFERENCES dbo.ACTIVIDADES(id_actividad),
     CONSTRAINT FK_PROFESORES         FOREIGN KEY (id_profesor)          REFERENCES dbo.PROFESORES(id_profesor)
-
-);
-
-    
+);   
 GO
 
 -- TABLA RESERVAS
@@ -168,7 +162,5 @@ CREATE TABLE dbo.RESERVAS (
     CONSTRAINT FK_CLASES_PROGRAMADAS         FOREIGN KEY (id_clase_prog)          REFERENCES dbo.CLASES_PROGRAMADAS(id_clase_prog),
     CONSTRAINT FK_SOCIOS         FOREIGN KEY (id_socio)          REFERENCES dbo.SOCIOS(id_socio),
     CONSTRAINT CK_RESERVAS_ESTADO               CHECK (estado_reserva IN ('Confirmada', 'Cancelada', 'Asistió', 'Ausente'))
-
 );
-
-        
+GO        
