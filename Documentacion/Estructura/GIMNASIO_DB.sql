@@ -80,8 +80,10 @@ CREATE TABLE dbo.ACTIVIDADES (
     descripcion         VARCHAR(255)        NULL,
     cupo_maximo         INT                 NOT NULL,
     duracion_minutos    INT                 NOT NULL,
-    activo              BIT                 NOT NULL        DEFAULT 1, -- 1 = Activo, 0 = Inactivo
-
+   /* activo              BIT                 NOT NULL        DEFAULT 1, -- 1 = Activo, 0 = Inactivo */
+    fecha_alta          DATETIME2           NOT NULL        DEFAULT GETDATE(),
+    fecha_update        DATETIME2           NULL,
+    fecha_baja          DATETIME2           NULL,
     CONSTRAINT PK_ACTIVIDADES               PRIMARY KEY (id_actividad),
     CONSTRAINT UQ_ACTIVIDADES_NOMBRE        UNIQUE (nombre_actividad),
     CONSTRAINT CK_ACTIVIDADES_CUPO          CHECK (cupo_maximo > 0),
@@ -127,13 +129,16 @@ CREATE TABLE dbo.MEMBRESIAS (
     fecha_inicio        DATE                NOT NULL,
     fecha_fin           DATE                NOT NULL,
     cuota_al_dia        BIT                 NOT NULL        DEFAULT 1,
-    precio_pagado       DECIMAL(10,2)       NOT NULL,
-
+    precio              DECIMAL(10,2)       NOT NULL,
+    fecha_alta          DATETIME2           NOT NULL        DEFAULT GETDATE(),
+    fecha_update        DATETIME2           NULL,
+    fecha_baja          DATETIME2           NULL,
+    activo              BIT                 NOT NULL        DEFAULT 1,
     CONSTRAINT PK_MEMBRESIAS                PRIMARY KEY (id_membresia),
     CONSTRAINT FK_MEMBRESIAS_SOCIOS         FOREIGN KEY (id_socio)          REFERENCES dbo.SOCIOS(id_socio),
     CONSTRAINT FK_MEMBRESIAS_TIPOS          FOREIGN KEY (id_tipo_membresia) REFERENCES dbo.TIPOS_MEMBRESIAS(id_tipo_membresia),
     CONSTRAINT CK_MEMBRESIAS_FECHAS         CHECK (fecha_fin >= fecha_inicio),
-    CONSTRAINT CK_MEMBRESIAS_PRECIO         CHECK (precio_pagado >= 0)
+    CONSTRAINT CK_MEMBRESIAS_PRECIO         CHECK (precio >= 0)
 );
 GO
 
@@ -142,7 +147,10 @@ CREATE TABLE dbo.CLASES_PROGRAMADAS (
     id_clase_prog       INT IDENTITY(1,1)   NOT NULL,
     id_actividad        INT                 NOT NULL,
     id_profesor         INT                 NOT NULL,
-    fecha_hora          DATE           NOT NULL,
+    fecha_hora          DATETIME2           NOT NULL,
+    fecha_alta          DATETIME2           NOT NULL        DEFAULT GETDATE(),
+    fecha_update        DATETIME2           NULL,
+    fecha_baja          DATETIME2           NULL,
 
     CONSTRAINT PK_CLASES_PROGRAMADAS            PRIMARY KEY (id_clase_prog),
     CONSTRAINT FK_ACTIVIDADES         FOREIGN KEY (id_actividad)          REFERENCES dbo.ACTIVIDADES(id_actividad),
@@ -162,5 +170,6 @@ CREATE TABLE dbo.RESERVAS (
     CONSTRAINT FK_CLASES_PROGRAMADAS         FOREIGN KEY (id_clase_prog)          REFERENCES dbo.CLASES_PROGRAMADAS(id_clase_prog),
     CONSTRAINT FK_SOCIOS         FOREIGN KEY (id_socio)          REFERENCES dbo.SOCIOS(id_socio),
     CONSTRAINT CK_RESERVAS_ESTADO               CHECK (estado_reserva IN ('Confirmada', 'Cancelada', 'Asistió', 'Ausente'))
+    CONSTRAINT UQ_RESERVAS_SOCIO_CLASE UNIQUE (id_socio, id_clase_prog)
 );
 GO        
