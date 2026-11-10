@@ -80,10 +80,10 @@ CREATE TABLE dbo.ACTIVIDADES (
     descripcion         VARCHAR(255)        NULL,
     cupo_maximo         INT                 NOT NULL,
     duracion_minutos    INT                 NOT NULL,
-   /* activo              BIT                 NOT NULL        DEFAULT 1, -- 1 = Activo, 0 = Inactivo */
     fecha_alta          DATETIME2           NOT NULL        DEFAULT GETDATE(),
     fecha_update        DATETIME2           NULL,
     fecha_baja          DATETIME2           NULL,
+
     CONSTRAINT PK_ACTIVIDADES               PRIMARY KEY (id_actividad),
     CONSTRAINT UQ_ACTIVIDADES_NOMBRE        UNIQUE (nombre_actividad),
     CONSTRAINT CK_ACTIVIDADES_CUPO          CHECK (cupo_maximo > 0),
@@ -134,9 +134,10 @@ CREATE TABLE dbo.MEMBRESIAS (
     fecha_update        DATETIME2           NULL,
     fecha_baja          DATETIME2           NULL,
     activo              BIT                 NOT NULL        DEFAULT 1,
+
     CONSTRAINT PK_MEMBRESIAS                PRIMARY KEY (id_membresia),
-    CONSTRAINT FK_MEMBRESIAS_SOCIOS         FOREIGN KEY (id_socio)          REFERENCES dbo.SOCIOS(id_socio),
-    CONSTRAINT FK_MEMBRESIAS_TIPOS          FOREIGN KEY (id_tipo_membresia) REFERENCES dbo.TIPOS_MEMBRESIAS(id_tipo_membresia),
+    CONSTRAINT FK_MEMBRESIAS_SOCIOS         FOREIGN KEY (id_socio)              REFERENCES dbo.SOCIOS(id_socio),
+    CONSTRAINT FK_MEMBRESIAS_TIPOS          FOREIGN KEY (id_tipo_membresia)     REFERENCES dbo.TIPOS_MEMBRESIAS(id_tipo_membresia),
     CONSTRAINT CK_MEMBRESIAS_FECHAS         CHECK (fecha_fin >= fecha_inicio),
     CONSTRAINT CK_MEMBRESIAS_PRECIO         CHECK (precio >= 0)
 );
@@ -152,24 +153,28 @@ CREATE TABLE dbo.CLASES_PROGRAMADAS (
     fecha_update        DATETIME2           NULL,
     fecha_baja          DATETIME2           NULL,
 
-    CONSTRAINT PK_CLASES_PROGRAMADAS            PRIMARY KEY (id_clase_prog),
-    CONSTRAINT FK_ACTIVIDADES         FOREIGN KEY (id_actividad)          REFERENCES dbo.ACTIVIDADES(id_actividad),
-    CONSTRAINT FK_PROFESORES         FOREIGN KEY (id_profesor)          REFERENCES dbo.PROFESORES(id_profesor)
+    CONSTRAINT PK_CLASES_PROGRAMADAS    PRIMARY KEY (id_clase_prog),
+    CONSTRAINT FK_ACTIVIDADES           FOREIGN KEY (id_actividad)      REFERENCES dbo.ACTIVIDADES(id_actividad),
+    CONSTRAINT FK_PROFESORES            FOREIGN KEY (id_profesor)       REFERENCES dbo.PROFESORES(id_profesor)
 );   
 GO
 
--- TABLA RESERVAS
+-- TABLA RESERVAS (Reserva de clases que realizan los socios)
 CREATE TABLE dbo.RESERVAS (
     id_reserva          INT IDENTITY(1,1)   NOT NULL,
     id_socio            INT                 NOT NULL,
     id_clase_prog       INT                 NOT NULL,
-    fecha_solicitud     DATE            NOT NULL,
+    id_membresia        INT                 NOT NULL,
     estado_reserva      VARCHAR(20)         NOT NULL        DEFAULT 'Confirmada',
+    fecha_alta          DATETIME2           NOT NULL        DEFAULT GETDATE(),
+    fecha_update        DATETIME2           NULL,
+    fecha_baja          DATETIME2           NULL,
 
-    CONSTRAINT PK_RESERVAS                      PRIMARY KEY (id_reserva),
-    CONSTRAINT FK_CLASES_PROGRAMADAS         FOREIGN KEY (id_clase_prog)          REFERENCES dbo.CLASES_PROGRAMADAS(id_clase_prog),
-    CONSTRAINT FK_SOCIOS         FOREIGN KEY (id_socio)          REFERENCES dbo.SOCIOS(id_socio),
-    CONSTRAINT CK_RESERVAS_ESTADO               CHECK (estado_reserva IN ('Confirmada', 'Cancelada', 'Asistió', 'Ausente'))
-    CONSTRAINT UQ_RESERVAS_SOCIO_CLASE UNIQUE (id_socio, id_clase_prog)
+    CONSTRAINT PK_RESERVAS              PRIMARY KEY (id_reserva),
+    CONSTRAINT FK_SOCIOS                FOREIGN KEY (id_socio)          REFERENCES dbo.SOCIOS(id_socio),
+    CONSTRAINT FK_CLASES_PROGRAMADAS    FOREIGN KEY (id_clase_prog)     REFERENCES dbo.CLASES_PROGRAMADAS(id_clase_prog),
+    CONSTRAINT FK_MEMBRESIAS            FOREIGN KEY (id_membresia)      REFERENCES dbo.MEMBRESIAS(id_membresia),
+    CONSTRAINT CK_RESERVAS_ESTADO       CHECK (estado_reserva IN ('Confirmada', 'Cancelada', 'Asistió', 'Ausente')),
+    CONSTRAINT UQ_RESERVAS_SOCIO_CLASE  UNIQUE (id_socio, id_clase_prog)
 );
 GO        
