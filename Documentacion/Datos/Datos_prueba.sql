@@ -85,14 +85,14 @@ GO
 -- ---------------------------------------------------------------------
 -- ACTIVIDADES (Boxeo tiene cupo 3 para poder probar una clase llena)
 -- ---------------------------------------------------------------------
-INSERT INTO dbo.ACTIVIDADES (nombre_actividad, descripcion, cupo_maximo, duracion_minutos, activo) VALUES
-('Yoga',       'Clase de yoga para todos los niveles',    15, 60, 1),
-('Spinning',   'Ciclismo indoor con música',              20, 45, 1),
-('Funcional',  'Entrenamiento funcional en circuito',     12, 50, 1),
-('Boxeo',      'Boxeo recreativo, grupo reducido',         3, 60, 1),
-('Pilates',    'Pilates de suelo con foco en postura',    10, 55, 1),
-('Crossfit',   NULL,                                       8, 60, 0),
-('Stretching', 'Elongación y movilidad',                  25, 30, 1);
+INSERT INTO dbo.ACTIVIDADES (nombre_actividad, descripcion, cupo_maximo, duracion_minutos, fecha_baja) VALUES
+('Yoga',       'Clase de yoga para todos los niveles',    15, 60, NULL),
+('Spinning',   'Ciclismo indoor con música',              20, 45, NULL),
+('Funcional',  'Entrenamiento funcional en circuito',     12, 50, NULL),
+('Boxeo',      'Boxeo recreativo, grupo reducido',         3, 60, NULL),
+('Pilates',    'Pilates de suelo con foco en postura',    10, 55, NULL),
+('Crossfit',   NULL,                                       8, 60, GETDATE()),
+('Stretching', 'Elongación y movilidad',                  25, 30, NULL);
 GO
 
 -- ---------------------------------------------------------------------
@@ -110,4 +110,136 @@ INSERT INTO dbo.SOCIOS (id_usuario, certificado_medico_vigente) VALUES
 ((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111009'), 0), 
 ((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111010'), 0),  
 ((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111011'), 1); 
+GO
+
+-- ---------------------------------------------------------------------
+-- TIPOS_MEMBRESIAS (clases_por_semana NULL = ilimitado; el último está dado de baja)
+-- ---------------------------------------------------------------------
+INSERT INTO dbo.TIPOS_MEMBRESIAS (nombre_tipo, descripcion, clases_por_semana, precio_lista, activo) VALUES
+('Pase Libre',  'Clases ilimitadas',            NULL, 45000.00, 1),
+('Pase 3x',     'Hasta 3 clases por semana',       3, 32000.00, 1),
+('Pase 2x',     'Hasta 2 clases por semana',       2, 25000.00, 1),
+('Pase Verano', 'Plan de temporada discontinuado', 5, 30000.00, 0);
+GO
+
+-- ---------------------------------------------------------------------
+-- MEMBRESIAS (
+-- 1. Socio 1: Membresía vigente y al día (Pase Libre)
+-- 2. Socio 2: Membresía vigente pero con cuota atrasada / deuda (Pase 3x)
+-- 3. Socio 3: Membresía vigente con precio promocional menor al de lista (Pase 2x)
+-- 4. Socio 4: Membresía dada de baja / inactiva (Pase Verano discontinuado)
+-- 5. Socio 5: Historial de una membresía ya vencida + su renovación actual (Pase Libre)
+-- )
+-- ---------------------------------------------------------------------
+INSERT INTO dbo.MEMBRESIAS (id_socio, id_tipo_membresia, fecha_inicio, fecha_fin, cuota_al_dia, precio, fecha_alta, fecha_update, fecha_baja, activo) VALUES
+(1, (SELECT id_tipo_membresia FROM dbo.TIPOS_MEMBRESIAS WHERE nombre_tipo = 'Pase Libre'),  '2026-11-01', '2026-12-01', 1, 45000.00, '2026-11-01 09:30:00', NULL, NULL, 1),
+(2, (SELECT id_tipo_membresia FROM dbo.TIPOS_MEMBRESIAS WHERE nombre_tipo = 'Pase 3x'),     '2026-10-15', '2026-11-15', 0, 32000.00, '2026-10-15 10:15:00', '2026-11-05 14:00:00', NULL, 1),
+(3, (SELECT id_tipo_membresia FROM dbo.TIPOS_MEMBRESIAS WHERE nombre_tipo = 'Pase 2x'),     '2026-11-05', '2026-12-05', 1, 22500.00, '2026-11-05 18:20:00', NULL, NULL, 1),
+(4, (SELECT id_tipo_membresia FROM dbo.TIPOS_MEMBRESIAS WHERE nombre_tipo = 'Pase Verano'), '2026-01-01', '2026-03-31', 1, 30000.00, '2026-01-01 11:00:00', NULL, '2026-04-01 08:00:00', 0),
+(5, (SELECT id_tipo_membresia FROM dbo.TIPOS_MEMBRESIAS WHERE nombre_tipo = 'Pase Libre'),  '2026-10-01', '2026-10-31', 1, 42000.00, '2026-10-01 12:00:00', NULL, '2026-11-01 00:01:00', 0),
+(5, (SELECT id_tipo_membresia FROM dbo.TIPOS_MEMBRESIAS WHERE nombre_tipo = 'Pase Libre'),  '2026-11-01', '2026-12-01', 1, 45000.00, '2026-11-01 12:05:00', NULL, NULL, 1);
+GO
+
+-- ---------------------------------------------------------------------
+-- CLASES PROGRAMADAS (
+-- 1. Yoga (Especialidad: Yoga y Pilates) - Clase pasada ya dictada
+-- 2. Pilates (Especialidad: Yoga y Pilates) - Clase programada a futuro
+-- 3. Funcional (Especialidad: Funcional y Boxeo) - Clase próxima (para probar reservas)
+-- 4. Boxeo (Especialidad: Funcional y Boxeo) - Cupo reducido de 3 personas (para probar validación de cupo lleno)
+-- 5. Spinning (Especialidad: Spinning) - Clase programada a futuro
+-- 6. Stretching (Profesor sin especialidad asignada / suplente) - Clase programada a futuro
+-- 7. Spinning (Especialidad: Spinning) - Clase cancelada / dada de baja (fecha_baja cargada)
+-- )
+-- ---------------------------------------------------------------------
+INSERT INTO dbo.CLASES_PROGRAMADAS (id_actividad, id_profesor, fecha_hora, fecha_alta, fecha_update, fecha_baja) VALUES
+(
+    (SELECT id_actividad FROM dbo.ACTIVIDADES WHERE nombre_actividad = 'Yoga'),
+    (SELECT id_profesor FROM dbo.PROFESORES WHERE especialidad = 'Yoga y Pilates'),
+    '2026-11-09 09:00:00', '2026-11-01 10:00:00', NULL, NULL
+),
+(
+    (SELECT id_actividad FROM dbo.ACTIVIDADES WHERE nombre_actividad = 'Pilates'),
+    (SELECT id_profesor FROM dbo.PROFESORES WHERE especialidad = 'Yoga y Pilates'),
+    '2026-11-11 10:30:00', '2026-11-02 11:00:00', NULL, NULL
+),
+(
+    (SELECT id_actividad FROM dbo.ACTIVIDADES WHERE nombre_actividad = 'Funcional'),
+    (SELECT id_profesor FROM dbo.PROFESORES WHERE especialidad = 'Funcional y Boxeo'),
+    '2026-11-11 18:00:00', '2026-11-02 11:15:00', '2026-11-05 16:00:00', NULL
+),
+(
+    (SELECT id_actividad FROM dbo.ACTIVIDADES WHERE nombre_actividad = 'Boxeo'),
+    (SELECT id_profesor FROM dbo.PROFESORES WHERE especialidad = 'Funcional y Boxeo'),
+    '2026-11-12 19:30:00', '2026-11-03 09:00:00', NULL, NULL
+),
+(
+    (SELECT id_actividad FROM dbo.ACTIVIDADES WHERE nombre_actividad = 'Spinning'),
+    (SELECT id_profesor FROM dbo.PROFESORES WHERE especialidad = 'Spinning'),
+    '2026-11-12 08:00:00', '2026-11-03 09:30:00', NULL, NULL
+),
+(
+    (SELECT id_actividad FROM dbo.ACTIVIDADES WHERE nombre_actividad = 'Stretching'),
+    (SELECT id_profesor FROM dbo.PROFESORES WHERE especialidad IS NULL),
+    '2026-11-13 17:00:00', '2026-11-04 14:00:00', NULL, NULL
+),
+(
+    (SELECT id_actividad FROM dbo.ACTIVIDADES WHERE nombre_actividad = 'Spinning'),
+    (SELECT id_profesor FROM dbo.PROFESORES WHERE especialidad = 'Spinning'),
+    '2026-11-14 11:00:00', '2026-11-04 14:15:00', NULL, '2026-11-08 12:30:00'
+);
+GO
+
+-- ---------------------------------------------------------------------
+-- RESERVAS (
+-- 1. Socio 1 reservó Yoga (clase pasada del 09/11) -> Estado: Asistió
+-- 2. Socio 2 reservó Yoga (clase pasada del 09/11) -> Estado: Ausente
+-- 3. Socio 3 reservó Funcional (clase futura del 11/11) -> Estado: Cancelada (con fecha_baja)
+-- 4, 5 y 6. Socios 1, 3 y 5 reservan Boxeo (clase futura del 12/11) -> Estado: Confirmada
+-- (Esto llena exactamente los 3 lugares del cupo_maximo de Boxeo para probar límite de cupo)
+-- 7. Socio 5 reservó Pilates (clase futura del 11/11) -> Estado: Confirmada
+-- )
+-- ---------------------------------------------------------------------
+INSERT INTO dbo.RESERVAS ( id_socio,  id_clase_prog,  id_membresia,  estado_reserva,  fecha_alta,  fecha_update,  fecha_baja) VALUES
+(
+    1,
+    (SELECT TOP 1 id_clase_prog FROM dbo.CLASES_PROGRAMADAS cp JOIN dbo.ACTIVIDADES a ON cp.id_actividad = a.id_actividad WHERE a.nombre_actividad = 'Yoga'),
+    (SELECT TOP 1 id_membresia FROM dbo.MEMBRESIAS WHERE id_socio = 1 AND activo = 1),
+    'Asistió', '2026-11-05 10:00:00', '2026-11-09 10:05:00', NULL
+),
+(
+    2,
+    (SELECT TOP 1 id_clase_prog FROM dbo.CLASES_PROGRAMADAS cp JOIN dbo.ACTIVIDADES a ON cp.id_actividad = a.id_actividad WHERE a.nombre_actividad = 'Yoga'),
+    (SELECT TOP 1 id_membresia FROM dbo.MEMBRESIAS WHERE id_socio = 2 AND activo = 1),
+    'Ausente', '2026-11-06 14:20:00', '2026-11-09 10:10:00', NULL
+),
+(
+    3,
+    (SELECT TOP 1 id_clase_prog FROM dbo.CLASES_PROGRAMADAS cp JOIN dbo.ACTIVIDADES a ON cp.id_actividad = a.id_actividad WHERE a.nombre_actividad = 'Funcional'),
+    (SELECT TOP 1 id_membresia FROM dbo.MEMBRESIAS WHERE id_socio = 3 AND activo = 1),
+    'Cancelada', '2026-11-07 09:00:00', '2026-11-09 18:30:00', '2026-11-09 18:30:00'
+),
+(
+    1,
+    (SELECT TOP 1 id_clase_prog FROM dbo.CLASES_PROGRAMADAS cp JOIN dbo.ACTIVIDADES a ON cp.id_actividad = a.id_actividad WHERE a.nombre_actividad = 'Boxeo'),
+    (SELECT TOP 1 id_membresia FROM dbo.MEMBRESIAS WHERE id_socio = 1 AND activo = 1),
+    'Confirmada', '2026-11-08 11:00:00', NULL, NULL
+),
+(
+    3,
+    (SELECT TOP 1 id_clase_prog FROM dbo.CLASES_PROGRAMADAS cp JOIN dbo.ACTIVIDADES a ON cp.id_actividad = a.id_actividad WHERE a.nombre_actividad = 'Boxeo'),
+    (SELECT TOP 1 id_membresia FROM dbo.MEMBRESIAS WHERE id_socio = 3 AND activo = 1),
+    'Confirmada', '2026-11-08 11:15:00', NULL, NULL
+),
+(
+    5,
+    (SELECT TOP 1 id_clase_prog FROM dbo.CLASES_PROGRAMADAS cp JOIN dbo.ACTIVIDADES a ON cp.id_actividad = a.id_actividad WHERE a.nombre_actividad = 'Boxeo'),
+    (SELECT TOP 1 id_membresia FROM dbo.MEMBRESIAS WHERE id_socio = 5 AND activo = 1),
+    'Confirmada', '2026-11-08 12:00:00', NULL, NULL
+),
+(
+    5,
+    (SELECT TOP 1 id_clase_prog FROM dbo.CLASES_PROGRAMADAS cp JOIN dbo.ACTIVIDADES a ON cp.id_actividad = a.id_actividad WHERE a.nombre_actividad = 'Pilates'),
+    (SELECT TOP 1 id_membresia FROM dbo.MEMBRESIAS WHERE id_socio = 5 AND activo = 1),
+    'Confirmada', '2026-11-09 15:40:00', NULL, NULL
+);
 GO
