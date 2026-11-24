@@ -8,6 +8,7 @@
 
 CREATE VIEW dbo.vw_AgendaClases AS
 SELECT
+    cp.id_clase_prog,
     p.id_profesor,
     a.nombre_actividad              AS actividad,
     CAST(cp.fecha_hora AS DATE)     AS fecha_clase,
