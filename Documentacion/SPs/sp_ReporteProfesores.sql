@@ -64,11 +64,9 @@ BEGIN
             AS DECIMAL(6,2)) AS horas_dictadas,
             ISNULL(SUM(CASE WHEN CP.fecha_baja IS NULL THEN A.cupo_maximo ELSE 0 END), 0) AS cupo_total_ofrecido,
             ISNULL(SUM(CASE WHEN CP.fecha_baja IS NULL THEN R_Activas.cant_reservas ELSE 0 END), 0) AS total_asistentes,
-            CAST(
-                ISNULL(
-                    (SUM(CASE WHEN CP.fecha_baja IS NULL THEN CAST(R_Activas.cant_reservas AS DECIMAL(10,2)) ELSE 0 END) 
-                    / NULLIF(SUM(CASE WHEN CP.fecha_baja IS NULL THEN A.cupo_maximo ELSE 0 END), 0)) * 100,
-                0) AS DECIMAL(5,2)
+            dbo.fn_CalcularPorcentajeOcupacion(
+                ISNULL(SUM(CASE WHEN CP.fecha_baja IS NULL THEN R_Activas.cant_reservas ELSE 0 END), 0),
+                ISNULL(SUM(CASE WHEN CP.fecha_baja IS NULL THEN A.cupo_maximo ELSE 0 END), 0)
             ) AS porcentaje_ocupacion
         FROM dbo.PROFESORES P
         INNER JOIN dbo.USUARIOS U 
