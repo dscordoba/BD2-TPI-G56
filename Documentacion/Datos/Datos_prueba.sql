@@ -3,6 +3,12 @@
    Sistema de gestión de un gimnasio
    Datos de prueba de GIMNASIO_DB (script compartido del equipo)
    Ejecutar DESPUÉS de GIMNASIO_DB.sql, sobre la base recién creada.
+
+   El archivo tiene dos partes, se ejecuta entero y una sola vez:
+   PARTE 1: datos base del equipo (perfiles, usuarios, socios, profesores,
+            actividades, membresías, clases y reservas).
+   PARTE 2: datos ampliados para probar todas las vistas, SPs, funciones
+            y triggers (más abajo, con su propio detalle).
    ===================================================================== */
 
 USE GIMNASIO_DB;
@@ -243,3 +249,128 @@ INSERT INTO dbo.RESERVAS ( id_socio,  id_clase_prog,  id_membresia,  estado_rese
     'Confirmada', '2026-11-09 15:40:00', NULL, NULL
 );
 GO
+
+/* ---------------------------------------------------------------------
+   PARTE 2: datos ampliados para probar vistas, SPs, funciones y triggers.
+   no toca nada de la parte 1, solo agrega filas. las fechas son relativas
+   a hoy (@hoy), así que sirve en cualquier momento.
+
+   socios 12 a 18 nuevos, membresías 7 a 17, clases 8 a 31, reservas nuevas.
+   clases 8 a 19: futuras (hoy + 7 y hoy + 8). clases 20 a 31: últimas dos semanas.
+
+
+   --------------------------------------------------------------------- */
+
+DECLARE @hoy DATETIME2 = CAST(CAST(GETDATE() AS DATE) AS DATETIME2);
+
+-- USUARIOS y SOCIOS nuevos (socios 12 a 18)
+INSERT INTO dbo.USUARIOS (id_perfil, dni, nombre, apellido, email, telefono, nombre_usuario, password_usuario, fecha_alta) VALUES
+((SELECT id_perfil FROM dbo.PERFILES WHERE nombre_perfil = 'Socio'), '40111012', 'Brenda',   'Molina', 'brenda.molina@mail.com',   '1155550012', 'bmolina', 'hash_demo_bmolina', DATEADD(DAY, -60, @hoy)),
+((SELECT id_perfil FROM dbo.PERFILES WHERE nombre_perfil = 'Socio'), '40111013', 'Federico', 'Luna',   'federico.luna@mail.com',   '1155550013', 'fluna',   'hash_demo_fluna',   DATEADD(DAY, -45, @hoy)),
+((SELECT id_perfil FROM dbo.PERFILES WHERE nombre_perfil = 'Socio'), '40111014', 'Agustina', 'Paz',    'agustina.paz@mail.com',    NULL,         'apaz',    'hash_demo_apaz',    DATEADD(DAY, -50, @hoy)),
+((SELECT id_perfil FROM dbo.PERFILES WHERE nombre_perfil = 'Socio'), '40111015', 'Gonzalo',  'Ríos',   'gonzalo.rios@mail.com',    '1155550015', 'grios',   'hash_demo_grios',   DATEADD(DAY, -90, @hoy)),
+((SELECT id_perfil FROM dbo.PERFILES WHERE nombre_perfil = 'Socio'), '40111016', 'Rocío',    'Acuña',  'rocio.acuna@mail.com',     '1155550016', 'racuna',  'hash_demo_racuna',  DATEADD(DAY, -40, @hoy)),
+((SELECT id_perfil FROM dbo.PERFILES WHERE nombre_perfil = 'Socio'), '40111017', 'Emanuel',  'Sosa',   'emanuel.sosa@mail.com',    '1155550017', 'esosa',   'hash_demo_esosa',   DATEADD(DAY, -35, @hoy)),
+((SELECT id_perfil FROM dbo.PERFILES WHERE nombre_perfil = 'Socio'), '40111018', 'Martina',  'Gil',    'martina.gil@mail.com',     '1155550018', 'mgil',    'hash_demo_mgil',    DATEADD(DAY, -35, @hoy));
+
+INSERT INTO dbo.SOCIOS (id_usuario, certificado_medico_vigente) VALUES
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111012'), 1),
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111013'), 1),
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111014'), 1),
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111015'), 1),
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111016'), 1),
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111017'), 1),
+((SELECT id_usuario FROM dbo.USUARIOS WHERE dni = '40111018'), 1);
+
+-- MEMBRESIAS nuevas (ids 7 a 17)
+INSERT INTO dbo.MEMBRESIAS (id_socio, id_tipo_membresia, fecha_inicio, fecha_fin, cuota_al_dia, precio) VALUES
+(6,  1, DATEADD(DAY, -30, @hoy), DATEADD(DAY, 60, @hoy), 1, 45000.00),   -- id 7:  vigente
+(8,  1, DATEADD(DAY, -30, @hoy), DATEADD(DAY, 60, @hoy), 1, 45000.00),   -- id 8:  vigente
+(9,  2, DATEADD(DAY, -30, @hoy), DATEADD(DAY, 60, @hoy), 1, 32000.00),   -- id 9:  vigente (el socio tiene el certificado vencido)
+(11, 3, DATEADD(DAY, -30, @hoy), DATEADD(DAY, 60, @hoy), 1, 22500.00),   -- id 10: vigente, precio promocional
+(12, 3, DATEADD(DAY, -30, @hoy), DATEADD(DAY, 60, @hoy), 1, 25000.00),   -- id 11: vigente
+(13, 2, DATEADD(DAY, 3, @hoy),   DATEADD(DAY, 33, @hoy), 1, 32000.00),   -- id 12: todavía no empezó
+(14, 2, DATEADD(DAY, -20, @hoy), DATEADD(DAY, 3, @hoy),  1, 32000.00),   -- id 13: vence antes de las clases de la semana que viene
+(15, 1, DATEADD(DAY, -60, @hoy), DATEADD(DAY, -5, @hoy), 1, 45000.00),   -- id 14: vencida pero todavía marcada como activa
+(16, 1, DATEADD(DAY, -30, @hoy), DATEADD(DAY, 60, @hoy), 1, 45000.00),   -- id 15: vigente
+(17, 1, DATEADD(DAY, -30, @hoy), DATEADD(DAY, 60, @hoy), 1, 48000.00),   -- id 16: vigente, precio cobrado mayor al de lista
+(18, 1, DATEADD(DAY, -30, @hoy), DATEADD(DAY, 60, @hoy), 1, 45000.00);   -- id 17: vigente
+
+-- CLASES_PROGRAMADAS nuevas
+INSERT INTO dbo.CLASES_PROGRAMADAS (id_actividad, id_profesor, fecha_hora, fecha_baja) VALUES
+
+(1, 1, DATEADD(HOUR, 10, DATEADD(DAY, 7, @hoy)), NULL),                         -- id 8:  Yoga 10:00
+(5, 1, DATEADD(HOUR, 12, DATEADD(DAY, 7, @hoy)), NULL),                         -- id 9:  Pilates 12:00
+(3, 2, DATEADD(HOUR, 18, DATEADD(DAY, 7, @hoy)), NULL),                         -- id 10: Funcional 18:00 (hasta las 18:50)
+(4, 2, DATEADD(MINUTE, 19 * 60 + 30, DATEADD(DAY, 7, @hoy)), NULL),             -- id 11: Boxeo 19:30 (cupo 3)
+(2, 3, DATEADD(MINUTE, 18 * 60 + 30, DATEADD(DAY, 7, @hoy)), NULL),             -- id 12: Spinning 18:30 (se pisa con la 10)
+(7, 5, DATEADD(HOUR, 8, DATEADD(DAY, 7, @hoy)), NULL),                          -- id 13: Stretching 08:00
+(1, 1, DATEADD(MINUTE, 18 * 60 + 50, DATEADD(DAY, 7, @hoy)), NULL),             -- id 14: Yoga 18:50 (empieza cuando termina la 10)
+
+(1, 1, DATEADD(HOUR, 10, DATEADD(DAY, 8, @hoy)), NULL),                         -- id 15: Yoga 10:00
+(2, 3, DATEADD(HOUR, 7, DATEADD(DAY, 8, @hoy)), NULL),                          -- id 16: Spinning 07:00
+(3, 2, DATEADD(HOUR, 19, DATEADD(DAY, 8, @hoy)), NULL),                         -- id 17: Funcional 19:00
+(5, 1, DATEADD(HOUR, 17, DATEADD(DAY, 8, @hoy)), @hoy),                         -- id 18: Pilates 17:00, clase dada de baja
+(6, 2, DATEADD(HOUR, 20, DATEADD(DAY, 8, @hoy)), NULL),                         -- id 19: Crossfit 20:00, actividad dada de baja
+
+(1, 1, DATEADD(HOUR, 10, DATEADD(DAY, -2, @hoy)), NULL),                        -- id 20: Yoga
+(5, 1, DATEADD(HOUR, 12, DATEADD(DAY, -2, @hoy)), NULL),                        -- id 21: Pilates
+(3, 2, DATEADD(HOUR, 18, DATEADD(DAY, -3, @hoy)), NULL),                        -- id 22: Funcional
+(4, 2, DATEADD(MINUTE, 19 * 60 + 30, DATEADD(DAY, -3, @hoy)), NULL),            -- id 23: Boxeo (100% de ocupación)
+(2, 3, DATEADD(HOUR, 8, DATEADD(DAY, -4, @hoy)), NULL),                         -- id 24: Spinning
+(2, 3, DATEADD(HOUR, 11, DATEADD(DAY, -5, @hoy)), DATEADD(DAY, -6, @hoy)),      -- id 25: Spinning cancelada
+(7, 5, DATEADD(HOUR, 17, DATEADD(DAY, -6, @hoy)), NULL),                        -- id 26: Stretching
+(1, 1, DATEADD(HOUR, 10, DATEADD(DAY, -9, @hoy)), NULL),                        -- id 27: Yoga
+(3, 2, DATEADD(HOUR, 18, DATEADD(DAY, -9, @hoy)), NULL),                        -- id 28: Funcional
+(5, 1, DATEADD(HOUR, 12, DATEADD(DAY, -10, @hoy)), NULL),                       -- id 29: Pilates (sin reservas)
+(2, 3, DATEADD(HOUR, 8, DATEADD(DAY, -11, @hoy)), NULL),                        -- id 30: Spinning
+(7, 5, DATEADD(HOUR, 17, DATEADD(DAY, -12, @hoy)), DATEADD(DAY, -13, @hoy));    -- id 31: Stretching cancelada
+
+-- RESERVAS nuevas (socio, clase, membresía, estado, fecha_baja)
+INSERT INTO dbo.RESERVAS (id_socio, id_clase_prog, id_membresia, estado_reserva, fecha_baja) VALUES
+-- clases futuras
+(12, 8,  11, 'Confirmada', NULL),     -- Brenda ya tiene 2 clases el día A (límite del Pase 2x)
+(12, 9,  11, 'Confirmada', NULL),
+(16, 10, 15, 'Confirmada', NULL),
+(6,  11, 7,  'Confirmada', NULL),     -- Boxeo completo: socios 6, 16 y 17
+(16, 11, 15, 'Confirmada', NULL),
+(17, 11, 16, 'Confirmada', NULL),
+(17, 12, 16, 'Confirmada', NULL),
+(8,  13, 8,  'Confirmada', NULL),
+(6,  15, 7,  'Confirmada', NULL),     -- el socio 6 ya reservó esta clase (reserva repetida)
+(16, 15, 15, 'Confirmada', NULL),
+(17, 16, 16, 'Confirmada', NULL),
+(18, 16, 17, 'Confirmada', NULL),
+(8,  17, 8,  'Cancelada',  @hoy),     -- el socio 8 canceló esta reserva (se puede reactivar)
+(16, 17, 15, 'Confirmada', NULL),
+(17, 17, 16, 'Confirmada', NULL),
+(18, 17, 17, 'Confirmada', NULL),
+-- clases pasadas
+(1,  20, 1,  'Asistió',    NULL),
+(3,  20, 3,  'Asistió',    NULL),
+(6,  20, 7,  'Ausente',    NULL),
+(8,  20, 8,  'Cancelada',  @hoy),
+(1,  21, 1,  'Asistió',    NULL),
+(11, 21, 10, 'Asistió',    NULL),
+(5,  21, 6,  'Ausente',    NULL),
+(1,  22, 1,  'Asistió',    NULL),
+(6,  22, 7,  'Asistió',    NULL),
+(8,  22, 8,  'Asistió',    NULL),
+(16, 22, 15, 'Ausente',    NULL),
+(17, 22, 16, 'Asistió',    NULL),
+(1,  23, 1,  'Asistió',    NULL),
+(6,  23, 7,  'Asistió',    NULL),
+(16, 23, 15, 'Asistió',    NULL),
+(3,  24, 3,  'Asistió',    NULL),
+(8,  24, 8,  'Confirmada', NULL),     
+(3,  25, 3,  'Cancelada',  @hoy),
+(11, 25, 10, 'Cancelada',  @hoy),
+(11, 26, 10, 'Asistió',    NULL),
+(1,  27, 1,  'Asistió',    NULL),
+(3,  27, 3,  'Asistió',    NULL),
+(6,  28, 7,  'Asistió',    NULL),
+(1,  30, 1,  'Asistió',    NULL),
+(6,  30, 7,  'Asistió',    NULL),
+(8,  30, 8,  'Asistió',    NULL);
+GO
+
