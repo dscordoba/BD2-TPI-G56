@@ -25,7 +25,7 @@ INNER JOIN dbo.PROFESORES profesor
     ON clase.id_profesor = profesor.id_profesor
 LEFT JOIN dbo.RESERVAS reserva
     ON reserva.id_clase_prog = clase.id_clase_prog
-   AND reserva.estado_reserva IN ("Confirmada", "Asistio")
+   AND reserva.estado_reserva IN ('Confirmada', 'Asistio')
 GROUP BY
     profesor.id_profesor, act.nombre_actividad, clase.fecha_hora,
     act.duracion_minutos, act.cupo_maximo, clase.id_clase_prog;
