@@ -27,3 +27,19 @@ BEGIN
     INNER JOIN inserted I ON R.id_reserva = I.id_reserva;
 END;
 GO
+
+/* DEMO */
+-- Ver estado actual de la reserva 5 (estado 'Confirmada' y fecha_update en NULL)
+SELECT id_reserva, id_socio, estado_reserva, fecha_alta, fecha_update
+FROM dbo.RESERVAS
+WHERE id_reserva = 5;
+
+-- Modificar el estado de la reserva (dispara el trigger automáticamente)
+UPDATE dbo.RESERVAS
+SET estado_reserva = 'Asistió'
+WHERE id_reserva = 5;
+
+-- Volver a consultar para comprobar que fecha_update se cargó sola
+SELECT id_reserva, id_socio, estado_reserva, fecha_alta, fecha_update
+FROM dbo.RESERVAS
+WHERE id_reserva = 5;

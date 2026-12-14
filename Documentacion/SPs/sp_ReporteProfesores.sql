@@ -92,3 +92,19 @@ BEGIN
     END CATCH
 END;
 GO
+
+/* DEMO */
+-- Ver el rendimiento de todos los profesores en noviembre 2026
+EXEC dbo.sp_ReporteProfesores @fecha_desde = '2026-11-01', @fecha_hasta = '2026-11-30';
+
+-- Consultar un profesor en particular (id_profesor = 2 -> Diego Romero)
+EXEC dbo.sp_ReporteProfesores @fecha_desde = '2026-11-01', @fecha_hasta = '2026-11-30', @id_profesor = 2;
+
+-- Período sin datos 
+EXEC dbo.sp_ReporteProfesores @fecha_desde = '2030-01-01', @fecha_hasta = '2030-01-31';
+
+-- Error de validación: fechas invertidas 
+EXEC dbo.sp_ReporteProfesores @fecha_desde = '2026-11-30', @fecha_hasta = '2026-11-01';
+
+-- Error de validación: profesor inexistente
+EXEC dbo.sp_ReporteProfesores @fecha_desde = '2026-11-01', @fecha_hasta = '2026-11-30', @id_profesor = 999;

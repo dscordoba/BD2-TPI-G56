@@ -30,7 +30,7 @@ INNER JOIN dbo.ACTIVIDADES a
 GO
 
 
-/* PRUEBAS */
+/* DEMO */
 -- Mostrar todas las actividades
 SELECT * 
 FROM dbo.vw_ReservasSocios;

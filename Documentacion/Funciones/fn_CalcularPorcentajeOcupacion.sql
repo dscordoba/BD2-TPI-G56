@@ -34,3 +34,10 @@ BEGIN
     RETURN @porcentaje;
 END;
 GO
+
+/* DEMO */
+-- Cálculo normal (ej. 15 asistentes sobre 20 lugares = 75.00%)
+SELECT dbo.fn_CalcularPorcentajeOcupacion(15, 20) AS ocupacion_normal;
+
+-- Control de división por cero (cupo 0 devuelve 0.00 sin dar error)
+SELECT dbo.fn_CalcularPorcentajeOcupacion(0, 0) AS ocupacion_sin_cupo;
