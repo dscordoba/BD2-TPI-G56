@@ -8,6 +8,8 @@
    antigüedad en meses. La antigüedad se calcula (no se guarda): hasta hoy para
    quien está activo y hasta la fecha de baja para quien ya no trabaja. Permite
    obtener la gasto total en sueldos a nivel mensual, el sueldo promedio por perfil y el historial de bajas. */
+USE GIMNASIO_DB;
+GO
 
 CREATE VIEW dbo.vw_PersonalSueldosAntiguedad
 AS
@@ -47,7 +49,7 @@ INNER JOIN dbo.PERFILES pf ON pf.id_perfil = u.id_perfil;
 
 
 
-
+GO
 
 
 ----------SELECTS DE PRUEBA
