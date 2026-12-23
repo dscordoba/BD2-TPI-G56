@@ -28,6 +28,7 @@ CREATE PROCEDURE dbo.sp_RegistrarSocio
     @nombre_usuario     VARCHAR(20),
     @password_usuario   VARCHAR(255),
     @id_tipo_membresia  INT          = NULL
+    @certificado_medico_vigente BIT  = 0  
 AS
 BEGIN
    
@@ -102,8 +103,8 @@ BEGIN
 
             SET @id_usuario = SCOPE_IDENTITY();
 
-            INSERT INTO dbo.SOCIOS (id_usuario)
-            VALUES (@id_usuario);
+            INSERT INTO dbo.SOCIOS (id_usuario, certificado_medico_vigente)
+            VALUES (@id_usuario , @certificado_medico_vigente);
 
             SET @id_socio = SCOPE_IDENTITY();
 
@@ -132,3 +133,13 @@ BEGIN
     END CATCH
 END;
 GO
+/* testing
+
+EXEC dbo.sp_RegistrarSocio
+     @dni = '30111224', @nombre = 'Luis', @apellido = 'Diaz',
+     @email = 'luis@mail.com', @nombre_usuario = 'ldiaz',
+     @password_usuario = 'hash_demo', @id_tipo_membresia = 2;
+
+
+SELECT * FROM dbo.USUARIOS 
+*/

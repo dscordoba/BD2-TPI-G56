@@ -27,6 +27,20 @@ BEGIN
     INNER JOIN deleted membresia_borrada
         ON membresia_borrada.id_membresia = membresia.id_membresia
     WHERE membresia.activo = 1;   -- si ya estaba dada de baja, no pisa su fecha_baja original
+
+UPDATE reserva
+    SET reserva.estado_reserva = 'Cancelada',
+        reserva.fecha_baja     = GETDATE(),
+        reserva.fecha_update   = GETDATE()
+    FROM dbo.RESERVAS reserva
+    INNER JOIN deleted membresia_borrada
+        ON membresia_borrada.id_membresia = reserva.id_membresia
+    INNER JOIN dbo.CLASES_PROGRAMADAS clase
+        ON clase.id_clase_prog = reserva.id_clase_prog
+    WHERE reserva.estado_reserva = 'Confirmada'
+      AND clase.fecha_hora > GETDATE();
 END;
 GO
+
+
 
