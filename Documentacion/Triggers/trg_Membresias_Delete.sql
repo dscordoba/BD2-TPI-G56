@@ -1,5 +1,3 @@
-
-
 /* =====================================================================
    TPI Base de Datos II - UTN FRGP - Equipo #56
    trg_Membresias_Delete 
@@ -41,6 +39,3 @@ UPDATE reserva
       AND clase.fecha_hora > GETDATE();
 END;
 GO
-
-
-
