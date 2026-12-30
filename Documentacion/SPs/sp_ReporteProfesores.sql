@@ -16,18 +16,25 @@
    Devuelve: una fila por profesor con días trabajados, clases dictadas, clases canceladas, horas totales, 
    cupo ofrecido, asistentes convocados y porcentaje de ocupacion.
    
-   Los errores se muestran en la pestaña Mensajes (PRINT en el CATCH).
+   Los errores se relanzan con THROW en el CATCH.
+
+   # Ajustes tras la devolucion del profesor (reentrega)
+   - Fechas: parametros tipo DATE y filtro con >= @fecha_desde y < DATEADD(DAY, 1, @fecha_hasta).
+   - Manejo de errores: uso de THROW en el CATCH en lugar de PRINT.
+   - Metricas: se excluyen clases futuras (fecha_hora < GETDATE()) y se cuentan solo reservas en estado 'Asistió'.
    ============================================================================================================= */
 
 USE GIMNASIO_DB;
 GO
 
-CREATE PROCEDURE dbo.sp_ReporteProfesores
-    @fecha_desde DATETIME2,
-    @fecha_hasta DATETIME2,
+CREATE OR ALTER PROCEDURE dbo.sp_ReporteProfesores
+    @fecha_desde DATE,
+    @fecha_hasta DATE,
     @id_profesor INT = NULL
 AS
 BEGIN
+    SET NOCOUNT ON;
+
     BEGIN TRY
         -- Valida fechas
         IF @fecha_desde IS NULL 
@@ -51,22 +58,46 @@ BEGIN
             RAISERROR('El profesor indicado no existe en la base de datos.', 16, 1);
         END
 
-        -- Procedimiento
+        -- Consulta principal (solo considera clases ya ocurridas para dictadas y asistentes)
         SELECT 
             P.id_profesor,
             U.nombre + ' ' + U.apellido AS profesor,
             ISNULL(P.especialidad, 'Sin especialidad') AS especialidad,
-            COUNT(DISTINCT CASE WHEN CP.fecha_baja IS NULL THEN CAST(CP.fecha_hora AS DATE) END) AS dias_trabajados,
-            COUNT(DISTINCT CASE WHEN CP.fecha_baja IS NULL THEN CP.id_clase_prog END) AS clases_dictadas,
-            COUNT(DISTINCT CASE WHEN CP.fecha_baja IS NOT NULL THEN CP.id_clase_prog END) AS clases_canceladas,
+            COUNT(DISTINCT CASE 
+                WHEN CP.fecha_baja IS NULL AND CP.fecha_hora < GETDATE() 
+                THEN CAST(CP.fecha_hora AS DATE) 
+            END) AS dias_trabajados,
+            COUNT(DISTINCT CASE 
+                WHEN CP.fecha_baja IS NULL AND CP.fecha_hora < GETDATE() 
+                THEN CP.id_clase_prog 
+            END) AS clases_dictadas,
+            COUNT(DISTINCT CASE 
+                WHEN CP.fecha_baja IS NOT NULL 
+                THEN CP.id_clase_prog 
+            END) AS clases_canceladas,
             CAST(
-                ISNULL(SUM(CASE WHEN CP.fecha_baja IS NULL THEN A.duracion_minutos ELSE 0 END) / 60.0, 0) 
+                ISNULL(SUM(CASE 
+                    WHEN CP.fecha_baja IS NULL AND CP.fecha_hora < GETDATE() 
+                    THEN A.duracion_minutos ELSE 0 
+                END) / 60.0, 0) 
             AS DECIMAL(6,2)) AS horas_dictadas,
-            ISNULL(SUM(CASE WHEN CP.fecha_baja IS NULL THEN A.cupo_maximo ELSE 0 END), 0) AS cupo_total_ofrecido,
-            ISNULL(SUM(CASE WHEN CP.fecha_baja IS NULL THEN R_Activas.cant_reservas ELSE 0 END), 0) AS total_asistentes,
+            ISNULL(SUM(CASE 
+                WHEN CP.fecha_baja IS NULL AND CP.fecha_hora < GETDATE() 
+                THEN A.cupo_maximo ELSE 0 
+            END), 0) AS cupo_total_ofrecido,
+            ISNULL(SUM(CASE 
+                WHEN CP.fecha_baja IS NULL AND CP.fecha_hora < GETDATE() 
+                THEN R_Asistentes.cant_asistentes ELSE 0 
+            END), 0) AS total_asistentes,
             dbo.fn_CalcularPorcentajeOcupacion(
-                ISNULL(SUM(CASE WHEN CP.fecha_baja IS NULL THEN R_Activas.cant_reservas ELSE 0 END), 0),
-                ISNULL(SUM(CASE WHEN CP.fecha_baja IS NULL THEN A.cupo_maximo ELSE 0 END), 0)
+                ISNULL(SUM(CASE 
+                    WHEN CP.fecha_baja IS NULL AND CP.fecha_hora < GETDATE() 
+                    THEN R_Asistentes.cant_asistentes ELSE 0 
+                END), 0),
+                ISNULL(SUM(CASE 
+                    WHEN CP.fecha_baja IS NULL AND CP.fecha_hora < GETDATE() 
+                    THEN A.cupo_maximo ELSE 0 
+                END), 0)
             ) AS porcentaje_ocupacion
         FROM dbo.PROFESORES P
         INNER JOIN dbo.USUARIOS U 
@@ -76,19 +107,20 @@ BEGIN
         INNER JOIN dbo.ACTIVIDADES A 
             ON CP.id_actividad = A.id_actividad
         OUTER APPLY (
-            SELECT COUNT(*) AS cant_reservas
+            SELECT COUNT(*) AS cant_asistentes
             FROM dbo.RESERVAS R
             WHERE R.id_clase_prog = CP.id_clase_prog
                 AND R.fecha_baja IS NULL
-                AND R.estado_reserva IN ('Confirmada', 'Asistió')
-        ) R_Activas
-        WHERE CP.fecha_hora BETWEEN @fecha_desde AND @fecha_hasta
+                AND R.estado_reserva = 'Asistió'
+        ) R_Asistentes
+        WHERE CP.fecha_hora >= @fecha_desde 
+            AND CP.fecha_hora < DATEADD(DAY, 1, @fecha_hasta)
             AND (@id_profesor IS NULL OR P.id_profesor = @id_profesor)
         GROUP BY P.id_profesor, U.nombre, U.apellido, P.especialidad
         ORDER BY clases_dictadas DESC, profesor ASC;     
     END TRY
     BEGIN CATCH
-        PRINT 'Error en sp_ReporteProfesores: ' + ERROR_MESSAGE();
+        THROW;
     END CATCH
 END;
 GO

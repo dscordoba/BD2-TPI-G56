@@ -11,35 +11,56 @@
    la fecha y hora actual del sistema.
 
    Tabla: dbo.RESERVAS (AFTER UPDATE)
+
+   # Ajustes tras la devolucion del profesor (reentrega)
+   - Auditoria: se registra estado anterior, estado nuevo, usuario y fecha 
+    en dbo.AUDITORIA_RESERVAS.
+   - Baja logica: se completa fecha_baja automaticamente cuando la reserva 
+    pasa a 'Cancelada'.
+   - Buenas practicas: se incorpora SET NOCOUNT ON.
    ===================================================================== */
 
 USE GIMNASIO_DB;
 GO
 
-CREATE TRIGGER dbo.trg_AuditoriaUpdateReservas
+CREATE OR ALTER TRIGGER dbo.trg_AuditoriaUpdateReservas
 ON dbo.RESERVAS
 AFTER UPDATE
 AS
 BEGIN
+    SET NOCOUNT ON;
+
+    IF TRIGGER_NESTLEVEL() > 1
+        RETURN;
+
     UPDATE R
-    SET R.fecha_update = GETDATE()
+    SET R.fecha_update = GETDATE(),
+        R.fecha_baja   = CASE WHEN I.estado_reserva = 'Cancelada' THEN GETDATE() ELSE NULL END
     FROM dbo.RESERVAS R
     INNER JOIN inserted I ON R.id_reserva = I.id_reserva;
+
+    INSERT INTO dbo.AUDITORIA_RESERVAS (id_reserva, estado_anterior, estado_nuevo, usuario_db, fecha_cambio)
+    SELECT I.id_reserva, D.estado_reserva, I.estado_reserva, SUSER_SNAME(), GETDATE()
+    FROM inserted I
+    INNER JOIN deleted D ON I.id_reserva = D.id_reserva
+    WHERE I.estado_reserva <> D.estado_reserva;
 END;
 GO
 
 /* DEMO */
 -- Ver estado actual de la reserva 5 (estado 'Confirmada' y fecha_update en NULL)
-SELECT id_reserva, id_socio, estado_reserva, fecha_alta, fecha_update
+SELECT id_reserva, id_socio, estado_reserva, fecha_alta, fecha_update, fecha_baja
 FROM dbo.RESERVAS
 WHERE id_reserva = 5;
 
 -- Modificar el estado de la reserva (dispara el trigger automáticamente)
 UPDATE dbo.RESERVAS
-SET estado_reserva = 'Asistió'
+SET estado_reserva = 'Confirmada'
 WHERE id_reserva = 5;
 
--- Volver a consultar para comprobar que fecha_update se cargó sola
-SELECT id_reserva, id_socio, estado_reserva, fecha_alta, fecha_update
+-- Comprobar que fecha_update se cargó sola y que se registró en la auditoría
+SELECT id_reserva, id_socio, estado_reserva, fecha_alta, fecha_update, fecha_baja
 FROM dbo.RESERVAS
 WHERE id_reserva = 5;
+
+SELECT * FROM dbo.AUDITORIA_RESERVAS WHERE id_reserva = 5;

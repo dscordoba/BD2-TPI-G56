@@ -177,4 +177,17 @@ CREATE TABLE dbo.RESERVAS (
     CONSTRAINT CK_RESERVAS_ESTADO       CHECK (estado_reserva IN ('Confirmada', 'Cancelada', 'Asistió', 'Ausente')),
     CONSTRAINT UQ_RESERVAS_SOCIO_CLASE  UNIQUE (id_socio, id_clase_prog)
 );
-GO        
+GO 
+
+-- TABLA AUDITORIA RESERVAS (Registro de cambios realizados en las reservas)
+CREATE TABLE dbo.AUDITORIA_RESERVAS (
+    id_auditoria    INT IDENTITY(1,1) PRIMARY KEY,
+    id_reserva      INT NOT NULL,
+    estado_anterior VARCHAR(20) NOT NULL,
+    estado_nuevo    VARCHAR(20) NOT NULL,
+    usuario_db      VARCHAR(100) NOT NULL DEFAULT SUSER_SNAME(),
+    fecha_cambio    DATETIME2 NOT NULL DEFAULT GETDATE(),
+    CONSTRAINT FK_AuditoriaReservas_Reservas FOREIGN KEY (id_reserva)
+        REFERENCES dbo.RESERVAS(id_reserva)
+);
+GO
